@@ -16,19 +16,23 @@ function logViolations(violations) {
 
 Cypress.Commands.add('checkAccessibility', (context) => {
   cy.get('body').then(($body) => {
-    if (!$body.hasClass('high-contrast')) {
-      $body.addClass('high-contrast');
-    }
-  });
+    const addedHighContrast = !$body.hasClass('high-contrast');
+    $body.addClass('high-contrast');
 
-  cy.checkA11y(
-    context,
-    {
-      runOnly: {
-        type: 'tag',
-        values: WCAG_RULE_SETS,
+    cy.checkA11y(
+      context,
+      {
+        runOnly: {
+          type: 'tag',
+          values: WCAG_RULE_SETS,
+        },
       },
-    },
-    logViolations,
-  );
+      logViolations,
+    ).then(() => {
+      // Skipped when axe fails; testIsolation resets the page before the next test.
+      if (addedHighContrast) {
+        $body.removeClass('high-contrast');
+      }
+    });
+  });
 });

@@ -178,7 +178,7 @@ This package includes a shared accessibility testing setup using [cypress-axe](h
     cy.checkAccessibility('.csol-accordion');
     ```
 
-`cy.checkAccessibility()` adds the `high-contrast` class to `body`, runs WCAG 2.2 Level AA rules only, and logs each violation with its id, help text, impact, element targets, and help URL. TypeScript types are included — no `tsconfig.json` changes required.
+`cy.checkAccessibility()` adds the `high-contrast` class to `body` for the duration of the check (removing it afterwards unless it was already present), runs WCAG 2.2 Level AA rules only, and logs each violation with its id, help text, impact, element targets, and help URL. TypeScript types are included — no `tsconfig.json` changes required.
 
 ## Cloudflare 429 handling (optional, Cucumber suites)
 
