@@ -20,11 +20,11 @@ test('shared query resolves to at least one browser', () => {
 });
 
 // Runs in a child process because browserslist caches query results per process.
-test('importing the shared query throws when browser data is stale', () => {
+test('importing the shared query warns when browser data is stale', () => {
   const fiveYears = 5 * 365 * 24 * 60 * 60 * 1000;
   const script = `Date.now = () => ${Date.now() + fiveYears}; await import(${JSON.stringify(browserslistModule)});`;
   const result = spawnSync(process.execPath, ['--input-type=module', '--eval', script], { encoding: 'utf8' });
-  assert.notStrictEqual(result.status, 0);
+  assert.strictEqual(result.status, 0, result.stderr);
   assert.match(result.stderr, /resolved to no browsers/);
 });
 

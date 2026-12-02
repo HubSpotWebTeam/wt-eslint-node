@@ -6,7 +6,7 @@
 ['last 1 year', 'Firefox ESR'];
 ```
 
-The query contains no version numbers. It only changes if the policy window changes. Importing it throws if `last 1 year` resolves to no browsers, which means the `caniuse-lite` data is fully stale.
+The query contains no version numbers. It only changes if the policy window changes. Importing it logs a warning if `last 1 year` resolves to no browsers, which means the `caniuse-lite` data is fully stale.
 
 ## Lint checks
 

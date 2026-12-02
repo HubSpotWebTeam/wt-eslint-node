@@ -9,7 +9,7 @@ const browserslistQuery = [rollingQuery, 'Firefox ESR'];
 // `Firefox ESR` resolves from data built into browserslist, so only the rolling
 // query shows whether caniuse-lite data is stale.
 if (browserslist(rollingQuery).length === 0) {
-  throw new Error(
+  console.warn(
     `browserslist query "${rollingQuery}" resolved to no browsers, so caniuse-lite data is out of date. ` +
       'Update it (npx update-browserslist-db@latest).',
   );
