@@ -1,12 +1,12 @@
 # Shared Browserslist Query
 
-`@hs-web-team/eslint-config-node/browserslist-config` exports the browser support list from the WDO [Browser Support Guidelines](https://hubspot.atlassian.net/wiki/spaces/MKT/pages/1440153616/Browser+Support+Guidelines) as a rolling browserslist query:
+`@hs-web-team/eslint-config-node/browserslist-config` exports the browser support list as a rolling browserslist query: browsers released in the last 12 months, plus the current Firefox ESR.
 
 ```js
 ['last 1 year', 'Firefox ESR'];
 ```
 
-The query contains no version numbers. It only changes if the policy window changes. Importing it throws if the query resolves to no browsers (fully stale `caniuse-lite` data).
+The query contains no version numbers. It only changes if the policy window changes. Importing it throws if `last 1 year` resolves to no browsers, which means the `caniuse-lite` data is fully stale.
 
 ## Lint checks
 

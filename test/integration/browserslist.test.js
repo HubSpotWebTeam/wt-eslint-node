@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,6 +11,7 @@ import stylelint from 'stylelint';
 import browserslistQuery from '../../browserslist.js';
 
 const packageRoot = fileURLToPath(new URL('../..', import.meta.url));
+const browserslistModule = new URL('../../browserslist.js', import.meta.url).href;
 const browserConfig = fileURLToPath(new URL('../../browser.js', import.meta.url));
 const stylelintConfigFile = fileURLToPath(new URL('../../.stylelintrc.json', import.meta.url));
 
@@ -17,9 +19,18 @@ test('shared query resolves to at least one browser', () => {
   assert.ok(browserslist(browserslistQuery).length > 0);
 });
 
-test('consumers can extend the shared query from a browserslist config', t => {
+// Runs in a child process because browserslist caches query results per process.
+test('importing the shared query throws when browser data is stale', () => {
+  const fiveYears = 5 * 365 * 24 * 60 * 60 * 1000;
+  const script = `Date.now = () => ${Date.now() + fiveYears}; await import(${JSON.stringify(browserslistModule)});`;
+  const result = spawnSync(process.execPath, ['--input-type=module', '--eval', script], { encoding: 'utf8' });
+  assert.notStrictEqual(result.status, 0);
+  assert.match(result.stderr, /resolved to no browsers/);
+});
+
+test('consumers can extend the shared query from a browserslist config', testContext => {
   const consumerRoot = mkdtempSync(join(tmpdir(), 'browserslist-consumer-'));
-  t.after(() => rmSync(consumerRoot, { recursive: true, force: true }));
+  testContext.after(() => rmSync(consumerRoot, { recursive: true, force: true }));
   mkdirSync(join(consumerRoot, 'node_modules', '@hs-web-team'), { recursive: true });
   symlinkSync(packageRoot, join(consumerRoot, 'node_modules', '@hs-web-team', 'eslint-config-node'), 'dir');
 
