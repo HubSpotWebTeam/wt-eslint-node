@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.0.1](https://github.com/HubSpotWebTeam/wt-eslint-node/compare/v6.0.0...v6.0.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* only ignore root-level build/ in browser config ([#93](https://github.com/HubSpotWebTeam/wt-eslint-node/issues/93)) ([18e7095](https://github.com/HubSpotWebTeam/wt-eslint-node/commit/18e7095e9edd67efdc82e91117e1c11f184ca295))
+
 ## [6.0.0](https://github.com/HubSpotWebTeam/wt-eslint-node/compare/v5.4.0...v6.0.0) (2026-11-30)
 
 
