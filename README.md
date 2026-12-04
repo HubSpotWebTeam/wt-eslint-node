@@ -213,6 +213,25 @@ This package ships a `hs-web-team` ESLint plugin with custom rules that are acti
 
 For examples and remediation guidance, see [examples/custom-rules.md](./examples/custom-rules.md).
 
+### Reading `NODE_ENV` (warn)
+
+Both configs warn on reading `NODE_ENV` (`process.env.NODE_ENV`, `process.env['NODE_ENV']`, or destructuring it from `process.env`). Run Node.js with `NODE_ENV=production` everywhere, take the environment from `ENVIRONMENT`/`TARGET`/`IS_OFFLINE`, and the build type from the bundler's mode (`__DEV__` via `DefinePlugin`, or `import.meta.env.DEV`/`MODE` in Vite, which are allowed).
+
+The warning uses `no-restricted-syntax`. Flat config replaces that rule's options rather than merging them, so if your project sets its own selectors, spread the shared ones back in:
+
+```js
+import wtConfig, { restrictedSyntax } from '@hs-web-team/eslint-config-node';
+
+export default [
+  ...wtConfig,
+  {
+    rules: {
+      'no-restricted-syntax': ['warn', ...restrictedSyntax, { selector: 'WithStatement', message: 'No with.' }],
+    },
+  },
+];
+```
+
 ## Where to use it
 
 This package provides multiple configurations:

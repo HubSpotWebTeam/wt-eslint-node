@@ -2,7 +2,9 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import { claudeCodePlugin } from './plugins/claude-code/index.js';
 import { hsWebTeamPlugin } from './plugins/hs-web-team/index.js';
-import { nodeBaseRules as baseRules, nodeGlobals } from './base-rules.js';
+import { nodeBaseRules as baseRules, nodeGlobals, restrictedSyntax } from './base-rules.js';
+
+export { restrictedSyntax };
 
 // Common ignore patterns
 const commonIgnores = ['**/node_modules/**', '**/.serverless/**', '**/.webpack/**', '**/dist/**'];
