@@ -5,9 +5,14 @@ import reactHooksPlugin from 'eslint-plugin-react-hooks';
 import jsxA11yPlugin from 'eslint-plugin-jsx-a11y';
 import { claudeCodePlugin } from './plugins/claude-code/index.js';
 import { hsWebTeamPlugin } from './plugins/hs-web-team/index.js';
-import { underscoreDangleAllowlist, browserBaseRules as baseRules, browserGlobals } from './base-rules.js';
+import {
+  underscoreDangleAllowlist,
+  browserBaseRules as baseRules,
+  browserGlobals,
+  restrictedSyntax,
+} from './base-rules.js';
 
-export { underscoreDangleAllowlist };
+export { underscoreDangleAllowlist, restrictedSyntax };
 
 // React-specific rules
 const reactRules = {

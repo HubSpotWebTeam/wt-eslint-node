@@ -17,6 +17,26 @@ export const browserGlobals = {
   Invoca: true,
 };
 
+const nodeEnvMessage =
+  'Do not read NODE_ENV: always run Node.js with NODE_ENV=production. Use ENVIRONMENT/TARGET/IS_OFFLINE for the ' +
+  "environment, and the bundler's mode (__DEV__, import.meta.env.DEV) for the build type.";
+
+// `no-restricted-syntax` entries replace rather than merge across flat-config objects,
+// so a project that sets its own selectors must spread these back in to keep the warning.
+export const restrictedSyntax = [
+  {
+    selector:
+      "MemberExpression[object.object.name='process'][object.property.name='env']" +
+      ":matches([computed=false][property.name='NODE_ENV'], [computed=true][property.value='NODE_ENV'])",
+    message: nodeEnvMessage,
+  },
+  {
+    selector:
+      "VariableDeclarator[init.object.name='process'][init.property.name='env'] > ObjectPattern > Property[key.name='NODE_ENV']",
+    message: nodeEnvMessage,
+  },
+];
+
 export const nodeBaseRules = {
   'no-console': ['error', { allow: ['info', 'warn', 'error'] }],
   camelcase: 'off',
@@ -38,6 +58,7 @@ export const nodeBaseRules = {
   indent: 0,
   'function-paren-newline': 0,
   'max-params': ['warn', { max: 3 }],
+  'no-restricted-syntax': ['warn', ...restrictedSyntax],
 };
 
 export const browserBaseRules = {
@@ -58,4 +79,5 @@ export const browserBaseRules = {
   'function-paren-newline': 0,
   'nonblock-statement-body-position': 0,
   'max-params': ['warn', { max: 3 }],
+  'no-restricted-syntax': ['warn', ...restrictedSyntax],
 };

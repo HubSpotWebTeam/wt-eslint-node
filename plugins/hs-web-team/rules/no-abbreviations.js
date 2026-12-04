@@ -72,7 +72,6 @@ export const noAbbreviations = {
     type: 'suggestion',
     docs: {
       description: 'Disallow abbreviated identifier names (e.g. `w` instead of `warnings`)',
-      url: 'https://docs.hubwt.com/docs/developers/coding-on-the-web-team/coding-standards/javascript-standards/#avoid-abbreviation',
       recommended: true,
     },
     messages: {
