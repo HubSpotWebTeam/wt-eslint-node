@@ -19,8 +19,7 @@ export const browserGlobals = {
 
 const nodeEnvMessage =
   'Do not read NODE_ENV: always run Node.js with NODE_ENV=production. Use ENVIRONMENT/TARGET/IS_OFFLINE for the ' +
-  "environment, and the bundler's mode (__DEV__, import.meta.env.DEV) for the build type. See " +
-  'https://docs.hubwt.com/docs/developers/standards-and-practices/coding-standards/javascript-standards/#always-run-nodejs-with-node_envproduction';
+  "environment, and the bundler's mode (__DEV__, import.meta.env.DEV) for the build type.";
 
 // `no-restricted-syntax` entries replace rather than merge across flat-config objects,
 // so a project that sets its own selectors must spread these back in to keep the warning.
