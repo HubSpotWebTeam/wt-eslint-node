@@ -63,7 +63,6 @@ The following rules are disabled to allow more flexibility in HubSpot projects:
 - **length-zero-no-unit**: Allows units on zero values (e.g., `0px`)
 - **declaration-empty-line-before**: No empty line requirement before declarations
 - **no-empty-source**: Allows empty source files
-- **selector-class-pattern**: No pattern enforcement for class names
 - **declaration-block-no-redundant-longhand-properties**: Allows longhand properties
 - **shorthand-property-no-redundant-values**: Allows redundant shorthand values
 - **no-duplicate-selectors**: Allows duplicate selectors
@@ -74,8 +73,6 @@ The following SCSS rules are customized:
 
 - **at-rule-no-unknown**: Configured to ignore SCSS directives (`@function`, `@if`, `@else`, `@for`, `@each`, `@include`, `@mixin`, `@extend`)
 - **scss/dollar-variable-pattern**: No pattern enforcement for variable names
-- **scss/at-import-no-partial-leading-underscore**: Allows leading underscores in imports
-- **scss/at-import-partial-extension**: Allows file extensions in imports
 - **scss/percent-placeholder-pattern**: No pattern enforcement for placeholders
 - **scss/at-mixin-argumentless-call-parentheses**: Flexible parentheses for mixins
 - **scss/dollar-variable-empty-line-before**: No empty line requirement before variables
@@ -85,8 +82,17 @@ The following SCSS rules are customized:
 
 - **alpha-value-notation**: No specific alpha value notation required
 - **color-function-notation**: Flexible color function notation
-- **media-feature-range-notation**: Set to `"context"` with warning severity
+- **media-feature-range-notation**: Set to `"context"` (warning)
 - **value-keyword-case**: Enforces lowercase keywords with camelCase for SVG keywords
+- **selector-class-pattern** (warning): Class names must be kebab-case, or strict BEM (`block__element--modifier`) with at most one `__element` and one `--modifier`, in that order
+- **scale-unlimited/declaration-strict-value** (warning): `color` properties (any property matching `/color/`), `fill`, `stroke`, `font-size` and `font-weight` must use a CSS custom property (`var(--token)`) or a Sass variable (`$var`). `inherit`, `initial`, `normal`, `unset`, `revert`, `currentColor` and `transparent` are allowed. For opacity variants, use `color-mix(in srgb, var(--token) 80%, transparent)` instead of `rgba()`
+- **selector-disallowed-list** (error): Modifier classes starting with `-` must not be standalone selectors. Combine them with a base class (e.g. `.prefix-element.-modifier`, or `&.-modifier` when nested)
+
+## Severity
+
+Most custom rules are set to `"severity": "warning"`: `selector-class-pattern`, `scale-unlimited/declaration-strict-value` and `media-feature-range-notation`. Stylelint exits with code 0 on warnings, so by default they appear in output but do not fail a build or block a merge. Only `selector-disallowed-list` and the rules inherited from `stylelint-config-standard-scss` are errors.
+
+To make warnings fail, opt in by adding `--max-warnings 0` to your stylelint command (or a higher threshold to tolerate some), e.g. `stylelint '**/*.{css,scss}' --max-warnings 0`.
 
 ## File Patterns
 
