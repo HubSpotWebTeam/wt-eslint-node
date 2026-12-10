@@ -72,7 +72,7 @@ The following rules are disabled to allow more flexibility in HubSpot projects:
 ### SCSS-Specific Rules
 The following SCSS rules are customized:
 
-- **at-rule-no-unknown**: Configured to ignore SCSS directives (`@function`, `@if`, `@else`, `@for`, `@each`, `@include`, `@mixin`, `@extend`)
+- **at-rule-no-unknown**: Disabled. `scss/at-rule-no-unknown`, from the base config, flags unknown at-rules and accepts all Sass at-rules, including `@use`, `@forward` and `@return`
 - **scss/dollar-variable-pattern**: No pattern enforcement for variable names
 - **scss/at-import-no-partial-leading-underscore**: Allows leading underscores in imports
 - **scss/at-import-partial-extension**: Allows file extensions in imports
