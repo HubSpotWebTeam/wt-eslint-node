@@ -204,11 +204,11 @@ It also needs two lines in `lambdatest.yaml` and one in `.gitignore`, see [examp
 
 ## Custom Rules
 
-This package ships a `hs-web-team` ESLint plugin with custom rules that are active automatically when you use `wtConfig` or `wtBrowserConfig` — no extra setup needed.
+This package ships a `hs-web-team` ESLint plugin with custom rules that are active automatically when you use `wtConfig` or `wtBrowserConfig` — no extra setup needed. Rules marked opt-in are registered but off; turn them on in your own config.
 
 | Rule | Severity | Summary |
 |------|----------|---------|
-| `hs-web-team/no-window-declaration-conflict` | warn | Disallows `declare global` augmentation of shared, multi-consumer `Window` properties (`_hsg`, `_hsq`, `_hsp`, `dataLayer`, `hbspt` by default) |
+| `hs-web-team/no-global-augmentation` | off (opt-in) | Disallows `declare global` augmentation. For published packages, whose augmentations collide with their consumers' declarations |
 | `hs-web-team/no-reduce-accumulator-copy` | error | Disallows O(n²) accumulator copies (spread, concat) inside `reduce`/`reduceRight` |
 | `hs-web-team/no-non-literal-constant-case` | warn | Disallows CONSTANT_CASE names whose value isn't a literal/static constant, or that are declared with `let`/`var` |
 

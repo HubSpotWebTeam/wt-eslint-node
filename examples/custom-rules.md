@@ -99,20 +99,31 @@ Literals, template literals with no interpolation, unary-wrapped literals (`-1`)
 
 ---
 
-## `hs-web-team/no-window-declaration-conflict` ⚠️ warn
+## `hs-web-team/no-global-augmentation` (opt-in)
 
-**Disallows ambient `declare global` augmentation of `Window` properties that are shared across multiple independent packages.**
+**Disallows `declare global` augmentation in a published package.**
 
-TypeScript requires every declaration of the same interface member to be structurally identical across a program (its ["Declaration Merging"](https://www.typescriptlang.org/docs/handbook/declaration-merging.html) behavior). When two unrelated packages each declare their own ambient type for the same `Window` property, the moment one changes its shape, every consumer that depends on both packages fails to typecheck. The default denylist — `_hsg`, `_hsq`, `_hsp`, `dataLayer`, `hbspt` — covers HubSpot's shared tracking/global-state queues and the standard GTM/Forms globals, all of which are independently declared across multiple WebTeam repos today. This rule only checks `Window`; other ambient targets (`globalThis`, namespace merges, etc.) aren't covered.
+TypeScript requires every declaration of the same global member to match across a program. A package that augments a global, such as `interface Window`, puts its declaration into every consumer's program, where it collides with the consumer's own declaration of that member or another package's. An application, which nobody else imports, can safely declare the globals it owns, so this rule is off by default. Turn it on in packages you publish:
+
+```js
+// eslint.config.js
+export default [
+  ...wtConfig,
+  {
+    rules: {
+      'hs-web-team/no-global-augmentation': 'warn',
+    },
+  },
+];
+```
 
 ### What triggers it
 
 ```ts
-// ❌ _hsg is a shared global with at least half a dozen independent declarers —
-// this package's shape adds another point of failure the next declaration can collide with.
+// ❌ Leaks into every consumer's Window type
 declare global {
   interface Window {
-    _hsg?: { myFeatureFlag: boolean };
+    Highcharts: { chart: (id: string, config: unknown) => unknown };
   }
 }
 ```
@@ -120,38 +131,12 @@ declare global {
 ### What to do instead
 
 ```ts
-// ✅ A local, unexported type + cast at the point of use — no ambient declaration risk.
-type WindowWithHsg = Window & { _hsg?: { myFeatureFlag: boolean } };
-
-function readMyFeatureFlag() {
-  return (window as WindowWithHsg)._hsg?.myFeatureFlag;
+// ✅ A local type, read at the point of use
+interface HighchartsGlobal {
+  chart: (id: string, config: unknown) => unknown;
 }
+
+const getHighcharts = () => (window as Window & { Highcharts?: HighchartsGlobal }).Highcharts;
 ```
 
-For a property with many legitimate consumers by design (like `dataLayer` or `hbspt`), consider a shared `@types` package as the single source of truth instead of repeating the cast in every consumer — that leaves exactly one declaration to merge, not N.
-
-### When `declare global` is fine
-
-The rule only fires on properties in the denylist. A package augmenting `Window` with a property it genuinely and exclusively owns is unaffected:
-
-```ts
-// ✅ myModuleOwnFlag isn't on the denylist — single-owner globals are a legitimate use of declare global.
-declare global {
-  interface Window {
-    myModuleOwnFlag?: boolean;
-  }
-}
-```
-
-### Extending the denylist
-
-Other teams or projects can extend the default list without losing the built-in entries:
-
-```js
-// eslint.config.js
-{
-  rules: {
-    'hs-web-team/no-window-declaration-conflict': ['warn', { denylist: ['myOrgSharedGlobal'] }],
-  },
-}
-```
+`declare module 'some-untyped-package';` stubs and namespaces are not flagged.
