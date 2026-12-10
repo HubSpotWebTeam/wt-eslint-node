@@ -115,6 +115,107 @@ regression:
       url: https://prod.example.com
 ```
 
+## Cloudflare 429 handling (Cucumber suites)
+
+For Cypress + Cucumber suites that hit Cloudflare-fronted endpoints, this package ships an
+opt-in handler for Cloudflare `429` rate-limit responses. A Cloudflare 429 is a ~10-minute
+IP block, so a retry can't pass — it just burns the limited request budget. The handler:
+
+- **Stops retrying** a test that fails on a Cloudflare 429 (it still fails once; every other
+  failure retries per your `retries` config, and sibling tests are unaffected).
+- **Skips the remaining examples of a Scenario Outline** once one example hits a 429 — the
+  other rows target the same blocked endpoint, so they're marked pending instead of run.
+- **Tags the failure** with a searchable `[RATE-LIMIT-429]` marker (timestamp, URL, `cf-ray`)
+  on the test error, without ever throwing from the hook.
+
+Detection is gated on Cloudflare's `cf-ray` response header, so unrelated third-party 429s
+(pixels, analytics, etc.) don't trigger it.
+
+The handler only watches `document`, `fetch` and `xhr` responses, and skips URLs ending in a
+media or download extension (`.mp3`, `.mp4`, `.m3u8`, `.pdf`, …). Cypress sends every watched
+response body to the driver, and large media can overflow Chrome's 100 MB DevTools buffer and
+hang the run. A Cloudflare 429 blocks the whole IP, so page loads and API calls still catch it.
+
+### Enabling it
+
+Add **one file inside your `stepDefinitions` glob** (commonly
+`cypress/support/step_definitions/`). JavaScript projects name it `.js`, TypeScript projects
+name it `.ts` — the contents are identical:
+
+```js
+// cypress/support/step_definitions/rate-limit-429.js  (or .ts)
+import '@hs-web-team/eslint-config-node/cypress/rate-limit-429';
+```
+
+That single side-effect import registers everything. No config, `setupNodeEvents`, or
+dependency changes are needed — `@badeball/cypress-cucumber-preprocessor` is already a peer
+dependency your suite satisfies.
+
+> **It must live in a step-definitions file, not `cypress/support/e2e.js`.** The handler
+> registers a Cucumber `Before` hook (for the outline-skip), and the preprocessor only exposes
+> its hook registry while bundling step-definition files. Importing from the support file
+> throws `Expected to find a global registry ...`.
+
+### Verifying it with a mocked 429
+
+Real Cloudflare 429s are intermittent, so to confirm the handler fires, force one in a
+throwaway/smoke spec with a **dynamic-reply** intercept — point it at a request the page
+actually makes (a page load or browser `fetch`/XHR, not `cy.request` or a static asset):
+
+```js
+cy.intercept('GET', '**/your-endpoint', req =>
+  req.reply({ statusCode: 429, headers: { 'cf-ray': 'mock-cf-ray-123' } }),
+);
+```
+
+The handler's middleware intercept runs first and observes the response, so the test
+fails once (no retry), carries the `[RATE-LIMIT-429]` marker, and — in a Scenario Outline —
+the remaining examples are skipped. Use a dynamic `req.reply(...)`, not a static stub object:
+a static stub doesn't reliably drive the response lifecycle the middleware observes.
+
+## Uncaught exceptions
+
+Uncaught exceptions on the page fail Cypress tests even
+when the feature under test works. This handler stops them from failing the test and logs each
+one (its message and the script it came from) to `uncaught-exceptions.ndjson` in the project
+root. The Jenkins regression job reads that file and lists them in the Slack E2E report.
+
+Errors thrown by your test code still fail the test. Only errors from the page are logged.
+
+### Enabling it
+
+1. Import it from `cypress/support/e2e.js`. It works the same in Cucumber and Mocha suites:
+
+   ```js
+   // Logs uncaught exceptions instead of failing tests. Comment out to fail on them again.
+   import '@hs-web-team/eslint-config-node/cypress/uncaught-exceptions';
+   ```
+
+2. Remove any catch-all `Cypress.on('uncaught:exception', () => false)` from your support files.
+
+3. In `lambdatest.yaml`, create the file in a `pre` step and upload it:
+
+   ```yaml
+   pre:
+     # ...your install steps...
+     - touch uncaught-exceptions.ndjson || true
+   uploadArtefacts:
+     # ...your other artefacts...
+     - name: UncaughtExceptions
+       path:
+         - ./uncaught-exceptions.ndjson
+   ```
+
+   The `touch` step makes sure the file exists on machines where nothing threw. Without it, the
+   upload fails on those machines and Windows prints a very long folder list in the logs.
+
+4. Add `uncaught-exceptions.ndjson` to `.gitignore`.
+
+5. Make sure the `@hs-web-team/eslint-config-node` version in `package.json`, and in any
+   `npm install` line in the `lambdatest.yaml` `pre` steps, is one that includes this file.
+
+To make page exceptions fail tests again while debugging, comment out the import.
+
 ## Customizing Configuration
 
 ### Add Custom setupNodeEvents

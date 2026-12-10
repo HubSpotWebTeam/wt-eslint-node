@@ -25,8 +25,9 @@ const reactRules = {
   'react/forbid-prop-types': 0,
 };
 
-// Common ignore patterns
-const commonIgnores = ['**/node_modules/**', '**/dist/**', '**/build/**', '**/.next/**', '**/coverage/**'];
+// Common ignore patterns. `build/` is root-only because projects commonly keep
+// build *source* (e.g. scripts/build/) alongside their code.
+const commonIgnores = ['**/node_modules/**', '**/dist/**', 'build/**', '**/.next/**', '**/coverage/**'];
 
 export default [
   // Global ignores
