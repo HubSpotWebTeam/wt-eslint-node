@@ -63,3 +63,25 @@ for (const className of otherInvalid) {
     assert.ok(fires(warnings, 'selector-class-pattern'), `expected selector-class-pattern to fire for ${className}`);
   });
 }
+
+async function warningsForCode(code) {
+  const { results } = await stylelint.lint({ code, configFile });
+  return results[0].warnings;
+}
+
+const unknownAtRuleIds = ['at-rule-no-unknown', 'scss/at-rule-no-unknown'];
+
+test('accepts Sass module and function at-rules', async () => {
+  const warnings = await warningsForCode(
+    "@use 'sass:math';\n@forward 'tokens';\n\n@function double($value) {\n  @return $value * 2;\n}\n",
+  );
+  assert.ok(!unknownAtRuleIds.some(ruleId => fires(warnings, ruleId)), JSON.stringify(warnings));
+});
+
+test('rejects an unknown at-rule', async () => {
+  const warnings = await warningsForCode('@foo bar;\n');
+  assert.ok(
+    unknownAtRuleIds.some(ruleId => fires(warnings, ruleId)),
+    'expected an unknown at-rule rule to fire for @foo',
+  );
+});
