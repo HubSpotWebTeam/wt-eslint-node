@@ -96,3 +96,47 @@ const SORT_METHODS = new Set(['sort', 'toSorted']);
 Literals, template literals with no interpolation, unary-wrapped literals (`-1`), arrays/objects composed entirely of the above (optionally wrapped in `Object.freeze(...)`), `new Set`/`new Map`/`new RegExp` (and their `Weak` variants) built from literal arguments, `process.env.X` references, and references to other `CONSTANT_CASE`-named identifiers are all treated as static and won't be flagged.
 
 **Not covered:** this rule only checks whether the *value* is static — it does not enforce that `CONSTANT_CASE` be reserved for exported bindings (a separate naming convention with much broader rollout impact, intentionally left out of this rule for now).
+
+---
+
+## `hs-web-team/no-global-augmentation` (opt-in)
+
+**Disallows `declare global` augmentation in a published package.**
+
+TypeScript requires every declaration of the same global member to match across a program. A package that augments a global, such as `interface Window`, puts its declaration into every consumer's program, where it collides with the consumer's own declaration of that member or another package's. An application, which nobody else imports, can safely declare the globals it owns, so this rule is off by default. Turn it on in packages you publish:
+
+```js
+// eslint.config.js
+export default [
+  ...wtConfig,
+  {
+    rules: {
+      'hs-web-team/no-global-augmentation': 'warn',
+    },
+  },
+];
+```
+
+### What triggers it
+
+```ts
+// ❌ Leaks into every consumer's Window type
+declare global {
+  interface Window {
+    Highcharts: { chart: (id: string, config: unknown) => unknown };
+  }
+}
+```
+
+### What to do instead
+
+```ts
+// ✅ A local type, read at the point of use
+interface HighchartsGlobal {
+  chart: (id: string, config: unknown) => unknown;
+}
+
+const getHighcharts = () => (window as Window & { Highcharts?: HighchartsGlobal }).Highcharts;
+```
+
+`declare module 'some-untyped-package';` stubs and namespaces are not flagged.

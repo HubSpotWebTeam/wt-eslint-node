@@ -1,12 +1,14 @@
 import { noAbbreviations } from './rules/no-abbreviations.js';
 import { noNonLiteralConstantCase } from './rules/no-non-literal-constant-case.js';
 import { noReduceAccumulatorCopy } from './rules/no-reduce-accumulator-copy.js';
+import { noGlobalAugmentation } from './rules/no-global-augmentation.js';
 
 export const hsWebTeamPlugin = {
   rules: {
     'no-abbreviations': noAbbreviations,
     'no-non-literal-constant-case': noNonLiteralConstantCase,
     'no-reduce-accumulator-copy': noReduceAccumulatorCopy,
+    'no-global-augmentation': noGlobalAugmentation,
   },
 };
 
