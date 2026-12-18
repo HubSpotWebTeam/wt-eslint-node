@@ -73,7 +73,10 @@ export const noUnnecessaryFieldProperties = {
       const typeIndex = findProperty(node, 'type');
       if (typeIndex === -1) return;
 
-      const defaults = DEFAULTS_BY_FIELD_TYPE[node.properties[typeIndex].value.value] || BASE_DEFAULTS;
+      const fieldType = node.properties[typeIndex].value.value;
+      const defaults = Object.hasOwn(DEFAULTS_BY_FIELD_TYPE, fieldType)
+        ? DEFAULTS_BY_FIELD_TYPE[fieldType]
+        : BASE_DEFAULTS;
 
       for (const [key, defaultValue] of Object.entries(defaults)) {
         const propertyIndex = findProperty(node, key);
@@ -90,10 +93,11 @@ export const noUnnecessaryFieldProperties = {
             const prevToken = sourceCode.getTokenBefore(property);
             const nextToken = sourceCode.getTokenAfter(property);
 
+            const lastTokenOnLine = nextToken.value === ',' ? sourceCode.getTokenAfter(nextToken) : nextToken;
             const canDeleteLine =
               prevToken.loc.end.line < property.loc.start.line &&
-              ((nextToken.value === ',' && nextToken.loc.start.line === property.loc.start.line) ||
-                (nextToken.value === '}' && nextToken.loc.start.line > property.loc.end.line));
+              lastTokenOnLine.loc.start.line > property.loc.end.line &&
+              (nextToken.value === ',' || nextToken.value === '}');
 
             if (canDeleteLine) {
               yield fixer.removeRange([

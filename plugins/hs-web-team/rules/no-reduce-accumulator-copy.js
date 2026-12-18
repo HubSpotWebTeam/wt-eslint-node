@@ -9,9 +9,7 @@ function isReduceCall(node) {
     return false;
   }
 
-  return (
-    callee.property.name === 'reduce' || callee.property.name === 'reduceRight'
-  );
+  return callee.property.name === 'reduce' || callee.property.name === 'reduceRight';
 }
 
 function isReduceAccumulator(def) {
@@ -32,8 +30,7 @@ export const noReduceAccumulatorCopy = {
   meta: {
     type: 'problem',
     docs: {
-      description:
-        'Disallow O(n²) accumulator copies (spread, concat) inside reduce/reduceRight callbacks',
+      description: 'Disallow O(n²) accumulator copies (spread, concat) inside reduce/reduceRight callbacks',
       recommended: true,
     },
     messages: {
@@ -51,8 +48,7 @@ export const noReduceAccumulatorCopy = {
 
       const scope = sourceCode.getScope(node);
       const spreadee = scope.set.get(node.argument.name);
-      const spreadeeDef =
-        spreadee && spreadee.defs && spreadee.defs.length && spreadee.defs[0];
+      const spreadeeDef = spreadee && spreadee.defs && spreadee.defs.length && spreadee.defs[0];
 
       if (isReduceAccumulator(spreadeeDef)) {
         context.report({ node, messageId: 'AccumulatorSpread' });
@@ -74,8 +70,7 @@ export const noReduceAccumulatorCopy = {
 
       const scope = sourceCode.getScope(node);
       const variable = scope.set.get(node.callee.object.name);
-      const definition =
-        variable && variable.defs && variable.defs.length && variable.defs[0];
+      const definition = variable && variable.defs && variable.defs.length && variable.defs[0];
 
       if (isReduceAccumulator(definition)) {
         context.report({ node, messageId: 'AccumulatorShallowCopy', data: { method } });

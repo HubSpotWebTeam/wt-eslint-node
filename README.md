@@ -90,7 +90,7 @@ For detailed browser configuration documentation and migration guides, see [exam
 
 It is **not** part of the default config. Repos that don't opt in see no change.
 
-To opt in, add one line to your `eslint.config.mjs`:
+To opt in, add an import and an array entry to your `eslint.config.mjs`:
 
 ```diff
  import wtBrowserConfig from '@hs-web-team/eslint-config-node/browser';
@@ -104,7 +104,7 @@ To opt in, add one line to your `eslint.config.mjs`:
 
 Use `@hs-web-team/eslint-config-node` instead of `/browser` if that is what your repo extends.
 
-`configs['cms-fields']` applies only to `**/fields.json`. It turns the rule on as an error and turns off `quotes`, `quote-props`, `semi` and `no-unused-expressions` for those files, because ESLint parses them as JavaScript. No separate `files` block or rule overrides are needed.
+`configs['cms-fields']` applies only to `**/fields.json`. It turns the rule on as an error and turns off `quotes`, `quote-props`, `semi` and `no-unused-expressions` for those files. `fields.json` is parsed as JavaScript, so these rules would flag JSON-style quoting if your config enables them. No separate `files` block or rule overrides are needed.
 
 If your repo had a local copy of this rule, delete it and its `files: ['**/fields.json']` block when you opt in.
 

@@ -25,7 +25,7 @@ hsWebTeamPlugin.configs = {
   },
 };
 
-// Opt-in: fields.json is parsed as JS, so formatting rules that assume code are disabled.
+// Opt-in: fields.json is parsed as JS, so rules that assume real code are disabled.
 hsWebTeamPlugin.configs['cms-fields'] = {
   files: ['**/fields.json'],
   plugins: { 'hs-web-team': hsWebTeamPlugin },

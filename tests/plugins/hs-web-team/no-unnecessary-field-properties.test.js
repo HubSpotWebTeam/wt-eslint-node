@@ -1,5 +1,7 @@
+import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { RuleTester } from 'eslint';
+import { hsWebTeamPlugin } from '../../../plugins/hs-web-team/index.js';
 import { noUnnecessaryFieldProperties as rule } from '../../../plugins/hs-web-team/rules/no-unnecessary-field-properties.js';
 
 const ruleTester = new RuleTester({
@@ -10,6 +12,16 @@ const ruleTester = new RuleTester({
 });
 
 const wrap = body => `[${body}]`;
+
+describe('cms-fields config', () => {
+  it('enables the registered rule for fields.json only', () => {
+    const config = hsWebTeamPlugin.configs['cms-fields'];
+    assert.deepEqual(config.files, ['**/fields.json']);
+    assert.equal(config.rules['hs-web-team/no-unnecessary-field-properties'], 'error');
+    assert.ok(hsWebTeamPlugin.rules['no-unnecessary-field-properties']);
+    assert.equal(hsWebTeamPlugin.configs.recommended.rules['hs-web-team/no-unnecessary-field-properties'], undefined);
+  });
+});
 
 describe('no-unnecessary-field-properties', () => {
   it('ignores non-default values and unknown field types', () => {
@@ -40,6 +52,11 @@ describe('no-unnecessary-field-properties', () => {
           errors: [{ messageId: 'unnecessary' }, { messageId: 'unnecessary' }],
         },
         {
+          code: wrap('{ "required": false, "type": "text" }'),
+          output: wrap('{  "type": "text" }'),
+          errors: [{ messageId: 'unnecessary', data: { key: 'required', value: 'false' } }],
+        },
+        {
           code: wrap('{ "type": "text", "display_width": null }'),
           output: wrap('{ "type": "text"  }'),
           errors: [{ messageId: 'unnecessary', data: { key: 'display_width', value: 'null' } }],
@@ -52,6 +69,11 @@ describe('no-unnecessary-field-properties', () => {
     ruleTester.run('no-unnecessary-field-properties', rule, {
       valid: [{ code: wrap('{ "type": "number", "required": true }') }],
       invalid: [
+        {
+          code: wrap('{ "type": "constructor", "required": false }'),
+          output: wrap('{ "type": "constructor"  }'),
+          errors: [{ messageId: 'unnecessary' }],
+        },
         {
           code: wrap('{ "type": "number", "required": false }'),
           output: wrap('{ "type": "number"  }'),
@@ -100,6 +122,11 @@ describe('no-unnecessary-field-properties', () => {
         {
           code: ['[{', '  "type": "boolean",', '  "default": false,', '  "name": "flag"', '}]'].join('\n'),
           output: ['[{', '  "type": "boolean",', '  "name": "flag"', '}]'].join('\n'),
+          errors: [{ messageId: 'unnecessary' }],
+        },
+        {
+          code: ['[{', '  "type": "text",', '  "required": false, "name": "x"', '}]'].join('\n'),
+          output: ['[{', '  "type": "text"', '  , "name": "x"', '}]'].join('\n'),
           errors: [{ messageId: 'unnecessary' }],
         },
         {

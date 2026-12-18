@@ -1,17 +1,6 @@
 const DEFAULT_EXCEPTIONS = new Set(['e', '_']);
 const DEFAULT_MIN_LENGTH = 2;
-const DEFAULT_DISALLOWED_NAMES = new Set([
-  'cfg',
-  'btn',
-  'msg',
-  'tmp',
-  'idx',
-  'val',
-  'str',
-  'obj',
-  'arr',
-  'evt',
-]);
+const DEFAULT_DISALLOWED_NAMES = new Set(['cfg', 'btn', 'msg', 'tmp', 'idx', 'val', 'str', 'obj', 'arr', 'evt']);
 
 const SORT_METHODS = new Set(['sort', 'toSorted']);
 const ARRAY_ITERATION_METHODS = new Set([
@@ -59,11 +48,7 @@ function isCallbackToMethod(funcNode, methodNames) {
   if (callExpr?.type !== 'CallExpression') return false;
   if (!callExpr.arguments.includes(funcNode)) return false;
   const { callee } = callExpr;
-  return (
-    callee?.type === 'MemberExpression' &&
-    !callee.computed &&
-    methodNames.has(callee.property.name)
-  );
+  return callee?.type === 'MemberExpression' && !callee.computed && methodNames.has(callee.property.name);
 }
 
 /** @type {import('eslint').Rule.RuleModule} */
@@ -76,8 +61,7 @@ export const noAbbreviations = {
       recommended: true,
     },
     messages: {
-      tooShort:
-        'Identifier "{{name}}" is too short ({{length}} < {{min}}). Use a descriptive name.',
+      tooShort: 'Identifier "{{name}}" is too short ({{length}} < {{min}}). Use a descriptive name.',
       disallowed: 'Identifier "{{name}}" is a known abbreviation. Use a descriptive name.',
     },
     schema: [
@@ -97,17 +81,14 @@ export const noAbbreviations = {
     const options = context.options[0] ?? {};
     const exceptions = new Set([...DEFAULT_EXCEPTIONS, ...(options.exceptions ?? [])]);
     const minLength = options.minLength ?? DEFAULT_MIN_LENGTH;
-    const disallowedNames = new Set([
-      ...DEFAULT_DISALLOWED_NAMES,
-      ...(options.disallowedNames ?? []),
-    ]);
+    const disallowedNames = new Set([...DEFAULT_DISALLOWED_NAMES, ...(options.disallowedNames ?? [])]);
 
     return {
       Identifier(node) {
         const { name, parent } = node;
 
         if (exceptions.has(name)) return;
-        if ((name.length >= minLength) && !disallowedNames.has(name)) return;
+        if (name.length >= minLength && !disallowedNames.has(name)) return;
 
         // Only flag declaration sites — not usage sites.
         //
@@ -136,11 +117,8 @@ export const noAbbreviations = {
         // of an array iteration callback: items.map((item, i) => ...).
         // Position 1 is the index slot for every array iteration method except reduce/reduceRight
         // (where it's position 2), but naming the reduce index `i` is uncommon enough to skip.
-        if (
-          name === 'i' &&
-          parent.params?.indexOf(node) === 1 &&
-          isCallbackToMethod(parent, ARRAY_ITERATION_METHODS)
-        ) return;
+        if (name === 'i' && parent.params?.indexOf(node) === 1 && isCallbackToMethod(parent, ARRAY_ITERATION_METHODS))
+          return;
 
         if (name.length < minLength) {
           context.report({
