@@ -124,8 +124,10 @@ describe('no-unnecessary-field-properties', () => {
 
   describe('type-specific defaults', () => {
     const cases = {
-      group: ['"tab": "CONTENT"', '"expanded": false', '"group_occurrence_meta": null'],
-      choice: ['"preset": null', '"multiple": false', '"display": "select"'],
+      group: ['"tab": "CONTENT"', '"expanded": false', '"group_occurrence_meta": null', '"default": {}'],
+      choice: ['"preset": null', '"multiple": false', '"display": "select"', '"placeholder": ""'],
+      text: ['"placeholder": ""', '"validation_error_message": ""'],
+      crmobject: ['"display_properties": []', '"properties_to_fetch": []', '"default": null'],
       boolean: ['"display": "checkbox"', '"default": false'],
       image: ['"resizable": true', '"show_loading": false'],
       link: ['"show_advanced_rel_options": false'],
@@ -151,7 +153,6 @@ describe('no-unnecessary-field-properties', () => {
       blog: ['"default": null'],
       hubdbtable: ['"default": null'],
       backgroundimage: ['"default": null'],
-      crmobject: ['"default": null'],
     };
 
     for (const [type, properties] of Object.entries(cases)) {
@@ -164,6 +165,34 @@ describe('no-unnecessary-field-properties', () => {
         });
       }
     }
+
+    it('flags help text defaults on every field type', () => {
+      ruleTester.run('no-unnecessary-field-properties', rule, {
+        valid: [{ code: field('text', '"help_text": "Some help"') }],
+        invalid: ['text', 'image', 'unknowntype'].flatMap(type => [
+          { code: field(type, '"help_text": ""'), output: fieldWithoutLast(type), errors: 1 },
+          { code: field(type, '"inline_help_text": ""'), output: fieldWithoutLast(type), errors: 1 },
+        ]),
+      });
+    });
+
+    it('only flags an empty group default when the group is not repeating', () => {
+      ruleTester.run('no-unnecessary-field-properties', rule, {
+        valid: [
+          { code: field('group', '"occurrence": { "min": 1 }, "default": {}') },
+          { code: field('group', '"occurrence": { "min": 1 }, "default": []') },
+          { code: field('group', '"default": []') },
+          { code: field('group', '"default": { "a": 1 }') },
+        ],
+        invalid: [
+          {
+            code: field('group', '"default": {}'),
+            output: fieldWithoutLast('group'),
+            errors: [{ messageId: 'unnecessary', data: { key: 'default', value: '{}' } }],
+          },
+        ],
+      });
+    });
 
     it('does not flag non-default values of the same properties', () => {
       ruleTester.run('no-unnecessary-field-properties', rule, {

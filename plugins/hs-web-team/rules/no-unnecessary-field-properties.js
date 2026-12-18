@@ -2,18 +2,26 @@ const BASE_DEFAULTS = {
   display_width: null,
   required: false,
   locked: false,
+  help_text: '',
+  inline_help_text: '',
 };
 
-// Values HubSpot stores when a property is omitted, vetted against a DEV sandbox pull.
+// Values equivalent to omitting the property, vetted against a DEV sandbox pull and the PROD mirror.
 // Deliberately excluded: text/richtext `default: ""` (omitted is undefined in JS),
 // icon_set and the supported_* lists (HubSpot may change them).
 const DEFAULTS_BY_FIELD_TYPE = {
-  text: { validation_regex: '', allow_new_line: false, show_emoji_picker: false },
+  text: {
+    validation_regex: '',
+    allow_new_line: false,
+    show_emoji_picker: false,
+    placeholder: '',
+    validation_error_message: '',
+  },
   richtext: {},
   image: { responsive: false, show_loading: false, resizable: true },
   boolean: { default: false, display: 'checkbox' },
   group: { tab: 'CONTENT', expanded: false, group_occurrence_meta: null },
-  choice: { reordering_enabled: true, multiple: false, display: 'select', preset: null },
+  choice: { reordering_enabled: true, multiple: false, display: 'select', preset: null, placeholder: '' },
   embed: { show_preview: true, resizable: true },
   link: { show_advanced_rel_options: false },
   number: { display: 'text', step: 1 },
@@ -37,7 +45,7 @@ const DEFAULTS_BY_FIELD_TYPE = {
   blog: { default: null },
   hubdbtable: { default: null },
   backgroundimage: { default: null },
-  crmobject: { default: null },
+  crmobject: { default: null, display_properties: [], properties_to_fetch: [] },
 };
 
 const KEY_TYPES = new Set(['Literal', 'JSONLiteral']);
@@ -62,6 +70,10 @@ function getDefaults(objectNode, fieldType) {
     if (multipleValue && KEY_TYPES.has(multipleValue.type) && multipleValue.value === true) {
       defaults.default = [];
     }
+  }
+
+  if (fieldType === 'group' && findProperty(objectNode, 'occurrence') === -1) {
+    defaults.default = {};
   }
 
   return defaults;
