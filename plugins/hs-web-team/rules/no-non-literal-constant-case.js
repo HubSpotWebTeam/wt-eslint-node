@@ -2,7 +2,12 @@ const CONSTANT_CASE_REGEX = /^[A-Z][A-Z0-9_]*$/;
 
 // TS wrapper nodes carry no runtime meaning for "is this value static" —
 // unwrap them before inspecting the underlying expression.
-const TS_WRAPPER_TYPES = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TSTypeAssertion']);
+const TS_WRAPPER_TYPES = new Set([
+  'TSAsExpression',
+  'TSSatisfiesExpression',
+  'TSNonNullExpression',
+  'TSTypeAssertion',
+]);
 
 function unwrap(node) {
   let current = node;
@@ -64,10 +69,12 @@ function isStaticExpression(rawNode) {
     case 'UnaryExpression':
       return isStaticExpression(node.argument);
     case 'ArrayExpression':
-      return node.elements.every(element => element === null || isStaticElement(element));
+      return node.elements.every((element) => element === null || isStaticElement(element));
     case 'ObjectExpression':
-      return node.properties.every(prop =>
-        prop.type === 'SpreadElement' ? isStaticExpression(prop.argument) : isStaticExpression(prop.value),
+      return node.properties.every((prop) =>
+        prop.type === 'SpreadElement'
+          ? isStaticExpression(prop.argument)
+          : isStaticExpression(prop.value),
       );
     case 'CallExpression':
       return isObjectFreezeCall(node) && isStaticExpression(node.arguments[0]);
@@ -89,7 +96,8 @@ export const noNonLiteralConstantCase = {
   meta: {
     type: 'problem',
     docs: {
-      description: 'Disallow CONSTANT_CASE variable names whose value is not a literal/static constant',
+      description:
+        'Disallow CONSTANT_CASE variable names whose value is not a literal/static constant',
       recommended: true,
     },
     messages: {
