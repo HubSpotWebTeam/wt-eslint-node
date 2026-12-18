@@ -12,6 +12,8 @@ const ruleTester = new RuleTester({
 });
 
 const wrap = body => `[${body}]`;
+const field = (type, props) => wrap(`{ "type": "${type}", ${props} }`);
+const fieldWithoutLast = (type, kept = '') => wrap(`{ "type": "${type}"${kept}  }`);
 
 describe('cms-fields config', () => {
   it('enables the registered rule for fields.json only', () => {
@@ -24,14 +26,33 @@ describe('cms-fields config', () => {
 });
 
 describe('no-unnecessary-field-properties', () => {
-  it('ignores non-default values and unknown field types', () => {
+  it('ignores non-default values and objects without a type', () => {
     ruleTester.run('no-unnecessary-field-properties', rule, {
       valid: [
-        { code: wrap('{ "type": "text", "required": true }') },
-        { code: wrap('{ "type": "boolean", "default": true }') },
-        { code: wrap('{ "type": "image", "responsive": false }') },
+        { code: field('text', '"required": true') },
+        { code: field('boolean', '"default": true') },
+        { code: field('image', '"responsive": true') },
+        { code: field('choice', '"reordering_enabled": false') },
         { code: wrap('{ "required": false }') },
-        { code: wrap('{ "type": "text", "display_width": "half_width" }') },
+        { code: field('text', '"display_width": "half_width"') },
+      ],
+      invalid: [],
+    });
+  });
+
+  it('never flags text or richtext default empty strings', () => {
+    ruleTester.run('no-unnecessary-field-properties', rule, {
+      valid: [{ code: field('text', '"default": ""') }, { code: field('richtext', '"default": ""') }],
+      invalid: [],
+    });
+  });
+
+  it('does not flag lists and icon sets that HubSpot may change', () => {
+    ruleTester.run('no-unnecessary-field-properties', rule, {
+      valid: [
+        { code: field('embed', '"supported_oembed_types": ["photo", "video", "link", "rich"]') },
+        { code: field('link', '"supported_types": ["EXTERNAL", "CONTENT"]') },
+        { code: field('icon', '"icon_set": "fontawesome-5.0.10"') },
       ],
       invalid: [],
     });
@@ -42,14 +63,9 @@ describe('no-unnecessary-field-properties', () => {
       valid: [],
       invalid: [
         {
-          code: wrap('{ "type": "text", "required": false }'),
-          output: wrap('{ "type": "text"  }'),
+          code: field('text', '"required": false'),
+          output: fieldWithoutLast('text'),
           errors: [{ messageId: 'unnecessary', data: { key: 'required', value: 'false' } }],
-        },
-        {
-          code: wrap('{ "type": "image", "responsive": true, "show_loading": false }'),
-          output: wrap('{ "type": "image" , "show_loading": false }'),
-          errors: [{ messageId: 'unnecessary' }, { messageId: 'unnecessary' }],
         },
         {
           code: wrap('{ "required": false, "type": "text" }'),
@@ -57,61 +73,127 @@ describe('no-unnecessary-field-properties', () => {
           errors: [{ messageId: 'unnecessary', data: { key: 'required', value: 'false' } }],
         },
         {
-          code: wrap('{ "type": "text", "display_width": null }'),
-          output: wrap('{ "type": "text"  }'),
+          code: field('text', '"display_width": null'),
+          output: fieldWithoutLast('text'),
           errors: [{ messageId: 'unnecessary', data: { key: 'display_width', value: 'null' } }],
         },
       ],
     });
   });
 
-  it('checks base defaults for field types without their own entry', () => {
+  it('uses the vetted defaults for image and choice fields', () => {
     ruleTester.run('no-unnecessary-field-properties', rule, {
-      valid: [{ code: wrap('{ "type": "number", "required": true }') }],
+      valid: [],
       invalid: [
         {
-          code: wrap('{ "type": "constructor", "required": false }'),
-          output: wrap('{ "type": "constructor"  }'),
-          errors: [{ messageId: 'unnecessary' }],
+          code: field('image', '"responsive": false'),
+          output: fieldWithoutLast('image'),
+          errors: [{ messageId: 'unnecessary', data: { key: 'responsive', value: 'false' } }],
         },
         {
-          code: wrap('{ "type": "number", "required": false }'),
-          output: wrap('{ "type": "number"  }'),
-          errors: [{ messageId: 'unnecessary', data: { key: 'required', value: 'false' } }],
+          code: field('choice', '"reordering_enabled": true'),
+          output: fieldWithoutLast('choice'),
+          errors: [{ messageId: 'unnecessary', data: { key: 'reordering_enabled', value: 'true' } }],
         },
       ],
     });
   });
 
-  it('checks choice and embed specific defaults', () => {
+  it('checks base defaults for embed and for field types without their own entry', () => {
     ruleTester.run('no-unnecessary-field-properties', rule, {
-      valid: [
-        { code: wrap('{ "type": "choice", "multiple": true, "display": "radio" }') },
-        { code: wrap('{ "type": "embed", "supported_oembed_types": ["photo", "video"] }') },
-        { code: wrap('{ "type": "embed", "supported_oembed_types": ["rich", "link", "video", "photo"] }') },
-      ],
+      valid: [{ code: field('number', '"required": true') }, { code: field('embed', '"locked": true') }],
       invalid: [
         {
-          code: wrap('{ "type": "choice", "multiple": false }'),
-          output: wrap('{ "type": "choice"  }'),
-          errors: [{ messageId: 'unnecessary', data: { key: 'multiple', value: 'false' } }],
+          code: field('embed', '"required": false'),
+          output: fieldWithoutLast('embed'),
+          errors: [{ messageId: 'unnecessary', data: { key: 'required', value: 'false' } }],
         },
         {
-          code: wrap('{ "type": "choice", "display": "select" }'),
-          output: wrap('{ "type": "choice"  }'),
-          errors: [{ messageId: 'unnecessary', data: { key: 'display', value: '"select"' } }],
+          code: field('unknowntype', '"locked": false'),
+          output: fieldWithoutLast('unknowntype'),
+          errors: [{ messageId: 'unnecessary', data: { key: 'locked', value: 'false' } }],
         },
         {
-          code: wrap('{ "type": "embed", "supported_oembed_types": ["photo", "video", "link", "rich"] }'),
-          output: wrap('{ "type": "embed"  }'),
-          errors: [
-            {
-              messageId: 'unnecessary',
-              data: { key: 'supported_oembed_types', value: '["photo","video","link","rich"]' },
-            },
-          ],
+          code: field('constructor', '"required": false'),
+          output: fieldWithoutLast('constructor'),
+          errors: [{ messageId: 'unnecessary' }],
         },
       ],
+    });
+  });
+
+  describe('type-specific defaults', () => {
+    const cases = {
+      group: ['"tab": "CONTENT"', '"expanded": false', '"group_occurrence_meta": null'],
+      choice: ['"preset": null', '"multiple": false', '"display": "select"'],
+      boolean: ['"display": "checkbox"', '"default": false'],
+      image: ['"resizable": true', '"show_loading": false'],
+      link: ['"show_advanced_rel_options": false'],
+      number: ['"display": "text"', '"step": 1'],
+      font: ['"load_external_fonts": true'],
+      videoplayer: ['"show_advanced_options": false', '"show_preview": true', '"resizable": true'],
+      embed: ['"show_preview": true', '"resizable": true'],
+      border: ['"allow_custom_border_sides": false', '"default": {}'],
+      file: ['"picker": "file"', '"default": null'],
+      tag: ['"tag_value": "SLUG"'],
+      datetime: ['"step": 30', '"default": null'],
+      logo: ['"show_loading": false'],
+      alignment: ['"alignment_direction": "BOTH"', '"default": {}'],
+      email: ['"allow_custom_email_addresses": true', '"default": null'],
+      spacing: ['"default": {}'],
+      textalignment: ['"default": {}'],
+      gradient: ['"default": {}'],
+      simplemenu: ['"default": []'],
+      cta: ['"default": null'],
+      date: ['"default": null'],
+      menu: ['"default": null'],
+      page: ['"default": null'],
+      blog: ['"default": null'],
+      hubdbtable: ['"default": null'],
+      backgroundimage: ['"default": null'],
+      crmobject: ['"default": null'],
+    };
+
+    for (const [type, properties] of Object.entries(cases)) {
+      for (const property of properties) {
+        it(`flags ${property} on ${type}`, () => {
+          ruleTester.run('no-unnecessary-field-properties', rule, {
+            valid: [],
+            invalid: [{ code: field(type, property), output: fieldWithoutLast(type), errors: 1 }],
+          });
+        });
+      }
+    }
+
+    it('does not flag non-default values of the same properties', () => {
+      ruleTester.run('no-unnecessary-field-properties', rule, {
+        valid: [
+          { code: field('group', '"tab": "STYLE"') },
+          { code: field('group', '"expanded": true') },
+          { code: field('number', '"step": 5') },
+          { code: field('border', '"default": { "top": 1 }') },
+          { code: field('simplemenu', '"default": [1]') },
+          { code: field('cta', '"default": "abc"') },
+          { code: field('datetime', '"step": 15') },
+        ],
+        invalid: [],
+      });
+    });
+
+    it('flags an empty default list on a choice only when multiple is true', () => {
+      ruleTester.run('no-unnecessary-field-properties', rule, {
+        valid: [
+          { code: field('choice', '"default": []') },
+          { code: field('choice', '"multiple": true, "default": ["a"]') },
+        ],
+        invalid: [
+          {
+            code: field('choice', '"multiple": true, "default": []'),
+            output: fieldWithoutLast('choice', ', "multiple": true'),
+            errors: [{ messageId: 'unnecessary', data: { key: 'default', value: '[]' } }],
+          },
+        ],
+      });
     });
   });
 

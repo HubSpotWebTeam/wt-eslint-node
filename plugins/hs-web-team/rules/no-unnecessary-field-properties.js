@@ -4,43 +4,67 @@ const BASE_DEFAULTS = {
   locked: false,
 };
 
-// https://developers.hubspot.com/docs/cms/reference/fields/module-theme-fields
+// Values HubSpot stores when a property is omitted, vetted against a DEV sandbox pull.
+// Deliberately excluded: text/richtext `default: ""` (omitted is undefined in JS),
+// icon_set and the supported_* lists (HubSpot may change them).
 const DEFAULTS_BY_FIELD_TYPE = {
-  text: {
-    ...BASE_DEFAULTS,
-    validation_regex: '',
-    allow_new_line: false,
-    show_emoji_picker: false,
-  },
-  image: {
-    ...BASE_DEFAULTS,
-    responsive: true,
-    show_loading: false,
-  },
-  boolean: {
-    ...BASE_DEFAULTS,
-    default: false,
-  },
-  group: { ...BASE_DEFAULTS },
-  choice: {
-    ...BASE_DEFAULTS,
-    reordering_enabled: false,
-    multiple: false,
-    display: 'select',
-  },
-  richtext: { ...BASE_DEFAULTS },
-  embed: {
-    supported_oembed_types: ['photo', 'video', 'link', 'rich'],
-  },
+  text: { validation_regex: '', allow_new_line: false, show_emoji_picker: false },
+  richtext: {},
+  image: { responsive: false, show_loading: false, resizable: true },
+  boolean: { default: false, display: 'checkbox' },
+  group: { tab: 'CONTENT', expanded: false, group_occurrence_meta: null },
+  choice: { reordering_enabled: true, multiple: false, display: 'select', preset: null },
+  embed: { show_preview: true, resizable: true },
+  link: { show_advanced_rel_options: false },
+  number: { display: 'text', step: 1 },
+  font: { load_external_fonts: true },
+  videoplayer: { show_advanced_options: false, show_preview: true, resizable: true },
+  border: { allow_custom_border_sides: false, default: {} },
+  file: { picker: 'file', default: null },
+  tag: { tag_value: 'SLUG' },
+  datetime: { step: 30, default: null },
+  logo: { show_loading: false },
+  alignment: { alignment_direction: 'BOTH', default: {} },
+  email: { allow_custom_email_addresses: true, default: null },
+  spacing: { default: {} },
+  textalignment: { default: {} },
+  gradient: { default: {} },
+  simplemenu: { default: [] },
+  cta: { default: null },
+  date: { default: null },
+  menu: { default: null },
+  page: { default: null },
+  blog: { default: null },
+  hubdbtable: { default: null },
+  backgroundimage: { default: null },
+  crmobject: { default: null },
 };
 
 const KEY_TYPES = new Set(['Literal', 'JSONLiteral']);
 const ARRAY_TYPES = new Set(['ArrayExpression', 'JSONArrayExpression']);
+const OBJECT_TYPES = new Set(['ObjectExpression', 'JSONObjectExpression']);
 
 function findProperty(objectNode, key) {
   return objectNode.properties.findIndex(
     property => property.key && KEY_TYPES.has(property.key.type) && property.key.value === key,
   );
+}
+
+function getDefaults(objectNode, fieldType) {
+  const defaults = {
+    ...BASE_DEFAULTS,
+    ...(Object.hasOwn(DEFAULTS_BY_FIELD_TYPE, fieldType) ? DEFAULTS_BY_FIELD_TYPE[fieldType] : {}),
+  };
+
+  if (fieldType === 'choice') {
+    const multipleIndex = findProperty(objectNode, 'multiple');
+    const multipleValue = multipleIndex === -1 ? undefined : objectNode.properties[multipleIndex].value;
+    if (multipleValue && KEY_TYPES.has(multipleValue.type) && multipleValue.value === true) {
+      defaults.default = [];
+    }
+  }
+
+  return defaults;
 }
 
 function matchesDefault(valueNode, defaultValue) {
@@ -50,6 +74,9 @@ function matchesDefault(valueNode, defaultValue) {
       valueNode.elements.length === defaultValue.length &&
       valueNode.elements.every((element, index) => element && element.value === defaultValue[index])
     );
+  }
+  if (defaultValue !== null && typeof defaultValue === 'object') {
+    return OBJECT_TYPES.has(valueNode.type) && valueNode.properties.length === 0;
   }
   return KEY_TYPES.has(valueNode.type) && valueNode.value === defaultValue;
 }
@@ -74,9 +101,7 @@ export const noUnnecessaryFieldProperties = {
       if (typeIndex === -1) return;
 
       const fieldType = node.properties[typeIndex].value.value;
-      const defaults = Object.hasOwn(DEFAULTS_BY_FIELD_TYPE, fieldType)
-        ? DEFAULTS_BY_FIELD_TYPE[fieldType]
-        : BASE_DEFAULTS;
+      const defaults = getDefaults(node, fieldType);
 
       for (const [key, defaultValue] of Object.entries(defaults)) {
         const propertyIndex = findProperty(node, key);
