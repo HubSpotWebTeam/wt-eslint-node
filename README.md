@@ -84,6 +84,30 @@ This package provides ESLint rules and configurations for **Hubspot Marketing We
 
 For detailed browser configuration documentation and migration guides, see [examples/browser-usage.md](./examples/browser-usage.md).
 
+## CMS Module Fields (opt-in)
+
+`hs-web-team/no-unnecessary-field-properties` flags properties in HubSpot CMS module `fields.json` files that are set to HubSpot's default value (for example `"required": false`, or `"multiple": false` on a choice field) and removes them with `--fix`.
+
+It is **not** part of the default config. Repos that don't opt in see no change.
+
+To opt in, add one line to your `eslint.config.mjs`:
+
+```diff
+ import wtBrowserConfig from '@hs-web-team/eslint-config-node/browser';
++import { hsWebTeamPlugin } from '@hs-web-team/eslint-config-node/plugin';
+
+ export default [
+   ...wtBrowserConfig,
++  hsWebTeamPlugin.configs['cms-fields'],
+ ];
+```
+
+Use `@hs-web-team/eslint-config-node` instead of `/browser` if that is what your repo extends.
+
+`configs['cms-fields']` applies only to `**/fields.json`. It turns the rule on as an error and turns off `quotes`, `quote-props`, `semi` and `no-unused-expressions` for those files, because ESLint parses them as JavaScript. No separate `files` block or rule overrides are needed.
+
+If your repo had a local copy of this rule, delete it and its `files: ['**/fields.json']` block when you opt in.
+
 ## Stylelint Setup
 
 This package provides shared Stylelint configuration for SCSS/CSS linting.
